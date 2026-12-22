@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BIEMUSIC — A música num só lugar</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--azul:#1d2b8f;--sol:#ffc933;--coral:#ff5c5c;--papel:#f3f5ff;--texto:#121636;--branco:#fff}
+*{box-sizing:border-box;margin:0}
+html{scroll-behavior:smooth}
+body{font-family:'Bricolage Grotesque',system-ui,sans-serif;background:var(--papel);color:var(--texto);line-height:1.5;padding-bottom:170px}
+.w{max-width:1040px;margin:auto;padding:0 20px}
+header{background:var(--azul);color:var(--branco);padding:20px 0 56px}
+nav{display:flex;flex-wrap:wrap;gap:18px;align-items:center}
+nav b{margin-right:auto;font-size:1.4rem;font-weight:800}
+a{color:inherit}
+h1{font-size:clamp(2.6rem,9vw,6rem);line-height:.95;font-weight:800;margin:56px 0 16px;max-width:11ch;color:var(--sol)}
+h2{font-size:1.8rem;margin:48px 0 16px}
+button,input,select{font:inherit}
+button,.btn{cursor:pointer;border:0;border-radius:99px;padding:8px 16px;background:var(--azul);color:var(--branco);text-decoration:none;font-weight:600}
+header .btn{background:var(--coral);color:var(--texto);display:inline-block;margin-top:24px}
+:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
+.filtros{display:flex;gap:10px;flex-wrap:wrap}
+input[type=search]{flex:1;min-width:200px}
+input[type=search],select{padding:10px 14px;border:2px solid var(--azul);border-radius:10px;background:var(--branco);color:var(--texto)}
+li{list-style:none}
+ul{padding:0}
+.faixa{display:flex;align-items:center;gap:14px;padding:12px 0;border-bottom:1px solid #c9cef0}
+.capa{width:56px;height:56px;flex:none;border-radius:8px;display:grid;place-items:center;font-weight:800;font-size:1.3rem}
+.info{flex:1;min-width:0}
+.info small{display:block;opacity:.75}
+.grelha{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:16px}
+.grelha button{background:none;color:inherit;border-radius:8px;padding:0;text-align:left}
+.grelha .capa{width:100%;height:auto;aspect-ratio:1;font-size:3rem;margin-bottom:8px}
+#leitor{position:fixed;inset:auto 0 0;background:var(--texto);color:var(--branco);padding:12px 16px}
+#leitor .w{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:0}
+#leitor .info{min-width:150px}
+#leitor button{background:var(--sol);color:var(--texto)}
+#tempo{width:100%}
+input[type=range]{accent-color:var(--sol)}
+footer{margin-top:56px;font-size:.9rem}
+</style>
+</head>
+<body>
+<header><div class="w">
+<nav aria-label="Principal"><b>BIEMUSIC</b><a href="#musicas">Músicas</a><a href="#artistas">Artistas</a><a href="#albuns">Álbuns</a></nav>
+<h1>A música num só lugar.</h1>
+<p>Ouça e descarregue música sem criar conta.</p>
+<a class="btn" href="#musicas">Explorar músicas</a>
+</div></header>
+<main class="w">
+<section id="musicas">
+<h2>Músicas recentes</h2>
+<div class="filtros">
+<input type="search" id="q" placeholder="Pesquisar música, artista ou álbum" aria-label="Pesquisar">
+<select id="genero" aria-label="Género musical"><option value="">Todos os géneros</option></select>
+</div>
+<ul id="lista"></ul>
+</section>
+<section id="artistas"><h2>Artistas em destaque</h2><ul class="grelha" id="gArtistas"></ul></section>
+<section id="albuns"><h2>Álbuns disponíveis</h2><ul class="grelha" id="gAlbuns"></ul></section>
+<footer>Versão de demonstração: os artistas e as músicas são fictícios e o áudio é gerado no navegador. © 2026 BIEMUSIC</footer>
+</main>
+<div id="leitor"><div class="w">
+<div class="info" aria-live="polite"><div class="capa" id="pCapa">♪</div></div>
+<div class="info"><b id="pTitulo">Escolha uma música</b><small id="pArtista"></small></div>
+<button id="ant" aria-label="Música anterior">⏮</button>
+<button id="tocar" aria-label="Reproduzir ou pausar">▶</button>
+<button id="seg" aria-label="Música seguinte">⏭</button>
+<label>Volume <input type="range" id="vol" min="0" max="1" step=".05" value=".7"></label>
+<input type="range" id="tempo" value="0" max="100" step="any" aria-label="Posição na música">
+</div></div>
+<audio id="audio"></audio>
+<script>
+// Para usar músicas reais, acrescente ficheiro:'musicas/nome.mp3' à entrada.
+const musicas=[
+{titulo:'Sol de Luanda',artista:'Nayara K',album:'Maré Alta',genero:'Kizomba',nota:262},
+{titulo:'Passo Certo',artista:'DJ Mussulo',album:'Pista Aberta',genero:'Kuduro',nota:330},
+{titulo:'Noite na Ilha',artista:'Nayara K',album:'Maré Alta',genero:'Kizomba',nota:294},
+{titulo:'Raiz',artista:'Os Kambas',album:'Quintal',genero:'Semba',nota:392},
+{titulo:'Bairro',artista:'Lito Verso',album:'Caderno',genero:'Rap',nota:220},
+{titulo:'Domingo',artista:'Os Kambas',album:'Quintal',genero:'Semba',nota:349}];
+const cores=['#ffc933','#ff5c5c','#7ee0c3','#b9a7ff','#8fc7ff'];
+const $=id=>document.getElementById(id),audio=$('audio');
+let atual=-1;
+
+// Gera um WAV curto de demonstração
+function demo(f){
+ const r=8000,n=r*12,v=new DataView(new ArrayBuffer(44+n*2));
+ const t=(o,s)=>[...s].forEach((c,i)=>v.setUint8(o+i,c.charCodeAt(0)));
+ t(0,'RIFF');v.setUint32(4,36+n*2,true);t(8,'WAVEfmt ');v.setUint32(16,16,true);
+ v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,r,true);v.setUint32(28,r*2,true);
+ v.setUint16(32,2,true);v.setUint16(34,16,true);t(36,'data');v.setUint32(40,n*2,true);
+ const p=[1,1.25,1.5,2,1.5,1.25];
+ for(let i=0;i<n;i++){const s=i/r,x=(s*3)%1;
+  v.setInt16(44+i*2,Math.sin(2*Math.PI*f*p[Math.floor(s*3)%6]*s)*Math.exp(-3*x)*Math.min(1,x*50)*9000,true)}
+ return URL.createObjectURL(new Blob([v],{type:'audio/wav'}));
+}
+musicas.forEach(m=>{m.ext=m.ficheiro?'mp3':'wav';m.url=m.ficheiro||demo(m.nota)});
+
+function capa(nome){
+ const d=document.createElement('div');d.className='capa';d.textContent=nome[0];
+ d.style.background=cores[[...nome].reduce((a,c)=>a+c.charCodeAt(0),0)%cores.length];return d;
+}
+function el(tag,texto){const e=document.createElement(tag);e.textContent=texto;return e}
+
+function listar(){
+ const q=$('q').value.trim().toLowerCase(),g=$('genero').value;
+ const res=musicas.filter(m=>(!g||m.genero===g)&&(m.titulo+' '+m.artista+' '+m.album).toLowerCase().includes(q));
+ $('lista').replaceChildren(...res.map(m=>{
+  const li=el('li',''),info=el('div',''),b=el('button','Ouvir'),a=el('a','Descarregar');
+  li.className='faixa';info.className='info';
+  info.append(el('b',m.titulo),el('small',`${m.artista}, ${m.album} (${m.genero})`));
+  b.onclick=()=>tocar(musicas.indexOf(m));
+  a.href=m.url;a.download=`${m.artista} - ${m.titulo}.${m.ext}`;
+  li.append(capa(m.album),info,b,a);return li}));
+ if(!res.length)$('lista').append(el('li','Nenhuma música encontrada. Tente outro nome ou género.'));
+}
+function grelha(id,campo){
+ $(id).replaceChildren(...[...new Set(musicas.map(m=>m[campo]))].map(nome=>{
+  const li=el('li',''),b=el('button','');b.style.width='100%';
+  b.append(capa(nome),el('b',nome));
+  b.onclick=()=>{$('q').value=nome;$('genero').value='';listar();$('musicas').scrollIntoView()};
+  li.append(b);return li}));
+}
+function tocar(i){
+ atual=(i+musicas.length)%musicas.length;const m=musicas[atual];
+ audio.src=m.url;audio.play().catch(()=>{$('pArtista').textContent='Não foi possível reproduzir este ficheiro.'});
+ $('pTitulo').textContent=m.titulo;$('pArtista').textContent=m.artista;
+ const c=capa(m.album);c.id='pCapa';$('pCapa').replaceWith(c);
+}
+$('tocar').onclick=()=>atual<0?tocar(0):audio.paused?audio.play():audio.pause();
+$('ant').onclick=()=>tocar(atual<0?0:atual-1);
+$('seg').onclick=()=>tocar(atual+1);
+$('vol').oninput=e=>audio.volume=e.target.value;audio.volume=.7;
+$('tempo').oninput=e=>{if(audio.duration)audio.currentTime=e.target.value/100*audio.duration};
+audio.ontimeupdate=()=>$('tempo').value=audio.currentTime/audio.duration*100||0;
+audio.onplay=()=>$('tocar').textContent='⏸';
+audio.onpause=()=>$('tocar').textContent='▶';
+audio.onended=()=>tocar(atual+1);
+$('pCapa').parentElement.style.flex='none';$('pCapa').parentElement.style.minWidth='0';
+[...new Set(musicas.map(m=>m.genero))].forEach(g=>$('genero').add(new Option(g)));
+$('q').oninput=$('genero').onchange=listar;
+listar();grelha('gArtistas','artista');grelha('gAlbuns','album');
+</script>
+</body>
+</html>
